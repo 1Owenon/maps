@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driving Directions</title>
+    <!-- Use Tailwind CSS for easy styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        #loading {
+            display: none;
+        }
+        #error-message {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+    <div class="bg-white p-8 rounded-xl shadow-lg w-full max-w-lg">
+        <h1 class="text-4xl font-bold text-gray-800 mb-6 text-center">Get Driving Directions</h1>
+        
+        <!-- Form for user input -->
+        <form id="directions-form" class="mb-6 space-y-4">
+            <input type="text" id="origin" placeholder="Starting Point (e.g., London Eye)" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <input type="text" id="destination" placeholder="Destination (e.g., Big Ben)" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <button type="submit" class="w-full bg-indigo-500 text-white p-3 rounded-lg font-bold hover:bg-indigo-600 transition-colors duration-200">
+                Get Directions
+            </button>
+        </form>
+
+        <!-- Loading indicator -->
+        <div id="loading" class="text-center text-gray-500">
+            Fetching directions...
+        </div>
+
+        <!-- Error message display -->
+        <div id="error-message" class="text-center text-red-500 p-4 rounded-lg bg-red-100"></div>
+
+        <!-- Directions output container -->
+        <div id="directions-container" class="mt-8">
+            <ul id="directions-list" class="space-y-3"></ul>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('directions-form');
+        const originInput = document.getElementById('origin');
+        const destinationInput = document.getElementById('destination');
+        const loadingDiv = document.getElementById('loading');
+        const errorDiv = document.getElementById('error-message');
+        const directionsList = document.getElementById('directions-list');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Clear previous results and messages
+            directionsList.innerHTML = '';
+            errorDiv.style.display = 'none';
+            loadingDiv.style.display = 'block';
+
+            const origin = originInput.value;
+            const destination = destinationInput.value;
+
+            try {
+                // Send a request to our Python backend
+                const response = await fetch('/get_directions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ origin, destination }),
+                });
+
+                const result = await response.json();
+
+                loadingDiv.style.display = 'none';
+
+                if (response.ok) {
+                    // Display the directions
+                    result.directions.forEach(step => {
+                        const li = document.createElement('li');
+                        li.className = 'bg-gray-100 p-4 rounded-lg';
+                        li.textContent = step;
+                        directionsList.appendChild(li);
+                    });
+                } else {
+                    // Display the error message
+                    errorDiv.textContent = result.error || 'An unknown error occurred.';
+                    errorDiv.style.display = 'block';
+                }
+
+            } catch (error) {
+                console.error('Fetch error:', error);
+                loadingDiv.style.display = 'none';
+                errorDiv.textContent = 'Failed to connect to the server. Please try again.';
+                errorDiv.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
